@@ -12,15 +12,15 @@ A Python-based voice command assistant with a clean web interface that supports 
 
 💬 Chat-style UI with history and confirmation prompts
 
-📂 Optional file selection via file picker
+🛑 Shutdown only after you confirm it
 
-🛑 Supports exit, shutdown, and system-level tasks
+🪟 Built for Windows
 
 📁 Folder Structure
 csharp
 Copy
 Edit
-voice_assistant/
+mini_voice_assistant/
 │
 ├── static/
 │   ├── style.css       # UI styling
@@ -38,8 +38,8 @@ Clone the repo
 bash
 Copy
 Edit
-git clone https://github.com/yourusername/voice_assistant.git
-cd voice_assistant
+git clone https://github.com/YogeshKumar38/mini_voice_assistant.git
+cd mini_voice_assistant
 Install requirements
 
 bash
@@ -64,7 +64,7 @@ search python flask tutorial
 
 who is elon musk
 
-shutdown system
+shutdown system   (then: confirm shutdown)
 
 exit
 

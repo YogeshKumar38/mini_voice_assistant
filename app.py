@@ -4,6 +4,8 @@ import pyttsx3
 import os
 import webbrowser
 import threading
+import time
+from urllib.parse import quote_plus
 
 app = Flask(__name__)
 engine = pyttsx3.init()
@@ -15,6 +17,10 @@ apps = {
     "calculator": "calc.exe",
     "chrome": r"C:\Program Files\Google\Chrome\Application\chrome.exe"
 }
+
+# Shutdown needs a second, explicit command within this many seconds
+CONFIRM_SECONDS = 30
+shutdown_requested_at = None
 
 # Threaded TTS
 def speak(text):
@@ -49,7 +55,24 @@ def find_file(filename, search_path="C:\\"):
 
 # 💡 Execute commands
 def execute_command(command):
-    command = command.lower().strip()
+    global shutdown_requested_at
+    command = command.lower().strip().rstrip(".!")
+
+    # Confirm or cancel a pending shutdown
+    requested_at, shutdown_requested_at = shutdown_requested_at, None
+    if command == "confirm shutdown":
+        if requested_at is None or time.monotonic() - requested_at > CONFIRM_SECONDS:
+            return "No shutdown is waiting for confirmation."
+        speak("Shutting down")
+        os.system("shutdown /s /t 10")
+        return "Shutting down in 10 seconds..."
+
+    # Search online
+    if command.startswith(("search ", "who is ")):
+        query = command.removeprefix("search ").removeprefix("who is ").strip()
+        speak(f"Searching for {query}")
+        webbrowser.open(f"https://www.google.com/search?q={quote_plus(query)}")
+        return f"Searching for {query}"
 
     # Open app
     for name, path in apps.items():
@@ -77,18 +100,11 @@ def execute_command(command):
         else:
             return f"File not found: {filename}"
 
-    # Shutdown
-    if "shutdown" in command:
-        speak("Are you sure you want to shut down?")
-        os.system("shutdown /s /t 1")
-        return "Shutting down..."
-
-    # Search online
-    if "search" in command or "who is" in command:
-        query = command.replace("search", "").replace("who is", "").strip()
-        speak(f"Searching for {query}")
-        webbrowser.open(f"https://www.google.com/search?q={query}")
-        return f"Searching for {query}"
+    # Shutdown (only an exact command starts the confirmation)
+    if command in ("shutdown", "shut down", "shutdown system", "shut down system"):
+        shutdown_requested_at = time.monotonic()
+        speak("Are you sure? Say confirm shutdown.")
+        return 'Are you sure? Say or type "confirm shutdown" within 30 seconds.'
 
     # Exit
     if "exit" in command or "stop" in command:
@@ -102,12 +118,15 @@ def execute_command(command):
 def index():
     return render_template("index.html")
 
-@app.route("/listen")
+@app.route("/listen", methods=["POST"])
 def listen():
+    # Requiring JSON stops other websites from triggering the microphone
+    if not request.is_json:
+        return jsonify(reply="Invalid request."), 400
     speak("Listening for your command...")
     command = listen_command()
     result = execute_command(command)
-    return jsonify(reply=result)
+    return jsonify(user=command, reply=result)
 
 @app.route("/manual", methods=["POST"])
 def manual():
@@ -118,4 +137,4 @@ def manual():
     return jsonify(reply=result)
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)

@@ -9,7 +9,11 @@ function addMessage(message, sender = 'bot') {
 
 function getCommand() {
     addMessage("🎤 Listening for your command...");
-    fetch('/listen')
+    fetch('/listen', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}'
+    })
         .then(response => response.json())
         .then(data => {
             if (data.user) addMessage("You: " + data.user, 'user');
