@@ -42,9 +42,10 @@ def listen_command():
         print(f"You said: {command}")
         return command.lower()
     except sr.UnknownValueError:
-        return "Sorry, I did not catch that."
+        return ""
     except Exception as e:
-        return f"Error: {e}"
+        print(f"Speech recognition error: {e}")
+        return ""
 
 # 🔍 Search file system for any file name
 def find_file(filename, search_path="C:\\"):
@@ -74,16 +75,6 @@ def execute_command(command):
         webbrowser.open(f"https://www.google.com/search?q={quote_plus(query)}")
         return f"Searching for {query}"
 
-    # Open app
-    for name, path in apps.items():
-        if name in command:
-            speak(f"Opening {name}")
-            try:
-                os.startfile(path)
-                return f"Opening {name}"
-            except Exception as e:
-                return f"Error opening {name}: {e}"
-
     # Open file
     if "open file" in command:
         filename = command.replace("open file", "").strip()
@@ -99,6 +90,16 @@ def execute_command(command):
                 return f"Error opening file: {e}"
         else:
             return f"File not found: {filename}"
+
+    # Open app
+    for name, path in apps.items():
+        if name in command:
+            speak(f"Opening {name}")
+            try:
+                os.startfile(path)
+                return f"Opening {name}"
+            except Exception as e:
+                return f"Error opening {name}: {e}"
 
     # Shutdown (only an exact command starts the confirmation)
     if command in ("shutdown", "shut down", "shutdown system", "shut down system"):
@@ -125,6 +126,8 @@ def listen():
         return jsonify(reply="Invalid request."), 400
     speak("Listening for your command...")
     command = listen_command()
+    if not command:
+        return jsonify(user="", reply="Sorry, I did not catch that.")
     result = execute_command(command)
     return jsonify(user=command, reply=result)
 
